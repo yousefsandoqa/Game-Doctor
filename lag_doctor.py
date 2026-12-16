@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Lag Doctor: ping your router and the internet, and say where a spike starts.
 
 Run:   python lag_doctor.py          (stop with Ctrl+C)
@@ -27,7 +26,7 @@ LABELS = {
 
 def run(cmd):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True,
+        return subprocess.run(cmd, capture_output=True, text=True, check=False,
                               errors="ignore", timeout=3,
                               # stops console windows flashing under the GUI
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
@@ -39,7 +38,7 @@ def find_router():
     if OS == "Windows":
         rows = re.findall(
             r"^\s*0\.0\.0\.0\s+0\.0\.0\.0\s+(\d+\.\d+\.\d+\.\d+)\s+\S+\s+(\d+)",
-            run(["route", "print", "-4"]), re.M)
+            run(["route", "print", "-4"]), re.MULTILINE)
         return min(rows, key=lambda r: int(r[1]))[0] if rows else None
     if OS == "Darwin":
         match = re.search(r"gateway:\s*([\d.]+)", run(["route", "-n", "get", "default"]))
@@ -62,6 +61,34 @@ def ping(host):
     else:
         cmd = ["ping", "-c", "1", "-W", "1", host]
     return parse_ping(run(cmd))
+
+
+def clean_host(text):
+    """Accept a URL-like value and return only its IPv4 address or hostname."""
+    host = text.strip().split("://")[-1].split("/")[0]
+    return host.split(":")[0]
+
+
+def diagnose(bad):
+    """Classify lag indicators for router, public targets, and an optional game server."""
+    if bad["router"]:
+        return "home"
+    if bad["public1"] and bad["public2"]:
+        return "isp"
+    if bad.get("game"):
+        return "server"
+    if bad["public1"] or bad["public2"]:
+        return "route"
+    return "ok"
+
+
+def is_bad(name, ms, history):
+    """Return whether a sample exceeds its threshold or indicates packet loss."""
+    if ms is None:
+        return True
+    if name == "router":
+        return ms > ROUTER_SLOW_MS
+    return bool(history) and ms > statistics.median(history) + INTERNET_EXTRA_MS
 
 
 def classify(router_ms, internet_ms, baseline_ms):
