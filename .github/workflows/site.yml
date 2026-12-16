@@ -1,0 +1,50 @@
+name: Publish Game Doctor website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy private-source website
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+      - name: Build website
+        working-directory: web
+        env:
+          DISTRIBUTION_REPOSITORY: ${{ vars.DISTRIBUTION_REPOSITORY }}
+        run: |
+          test -n "$DISTRIBUTION_REPOSITORY" || (echo "Set Actions variable DISTRIBUTION_REPOSITORY (owner/repo)" >&2; exit 1)
+          VITE_DOWNLOAD_REPOSITORY="$DISTRIBUTION_REPOSITORY" \
+          VITE_BASE_PATH="/${DISTRIBUTION_REPOSITORY##*/}/" npm run build
+      - name: Publish site to public distribution repository
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
+          external_repository: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          publish_branch: gh-pages
+          publish_dir: ./web/dist
+          force_orphan: true

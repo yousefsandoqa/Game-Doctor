@@ -1,0 +1,118 @@
+name: Desktop installers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install project and packager
+        run: python -m pip install .[dev]
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build desktop application
+        run: pyinstaller --noconfirm --clean --windowed --name GameDoctor gui.py
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows installer
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\windows\GameDoctor.iss'
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameDoctor-Windows-Setup
+          path: dist/GameDoctor-Windows-Setup.exe
+          if-no-files-found: error
+
+  macos-installers:
+    name: macOS ${{ matrix.arch }} installer
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: AppleSilicon
+          - runner: macos-15-intel
+            arch: Intel
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install project and packager
+        run: python -m pip install .[dev]
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          actual="$(uname -m)"
+          if [[ "${{ matrix.arch }}" == "AppleSilicon" && "$actual" != "arm64" ]]; then
+            echo "Expected arm64 runner, got $actual" >&2
+            exit 1
+          fi
+          if [[ "${{ matrix.arch }}" == "Intel" && "$actual" != "x86_64" ]]; then
+            echo "Expected Intel x86_64 runner, got $actual" >&2
+            exit 1
+          fi
+      - name: Build macOS application bundle
+        run: pyinstaller --noconfirm --clean --windowed --name GameDoctor gui.py
+      - name: Build macOS installer package
+        run: pkgbuild --component dist/GameDoctor.app --install-location /Applications --identifier com.yousefsandoqa.gamedoctor --version 0.1.0 "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg"
+      - name: Upload macOS installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameDoctor-macOS-${{ matrix.arch }}
+          path: dist/GameDoctor-macOS-${{ matrix.arch }}.pkg
+          if-no-files-found: error
+
+  publish-downloads:
+    name: Publish installers to public release-only repository
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows-installer, macos-installers]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/release
+          merge-multiple: true
+      - name: Generate SHA-256 checksums
+        run: cd dist/release && sha256sum *.exe *.pkg > SHA256SUMS.txt
+      - name: Validate distribution repository configuration
+        env:
+          DISTRIBUTION_REPOSITORY: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          DISTRIBUTION_REPO_TOKEN: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
+        run: |
+          test -n "$DISTRIBUTION_REPOSITORY" || (echo "Set Actions variable DISTRIBUTION_REPOSITORY (owner/repo)" >&2; exit 1)
+          test -n "$DISTRIBUTION_REPO_TOKEN" || (echo "Set Actions secret DISTRIBUTION_REPO_TOKEN" >&2; exit 1)
+      - name: Publish public installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          token: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          target_commitish: main
+          name: Game Doctor ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/release/GameDoctor-Windows-Setup.exe
+            dist/release/GameDoctor-macOS-AppleSilicon.pkg
+            dist/release/GameDoctor-macOS-Intel.pkg
+            dist/release/SHA256SUMS.txt

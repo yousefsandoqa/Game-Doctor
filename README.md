@@ -1,6 +1,6 @@
 # Game Doctor
 
-A small desktop diagnostic tool for checking whether game lag appears to start on the home network, beyond the router, or at the game server. It also records local PC health alongside ping samples.
+A desktop performance companion for checking whether game lag starts on the home network, beyond the router, or at the game server. It records PC health beside ping samples. The companion website is a game-inspired product and download site; the app currently opens as a standalone desktop GUI, not an in-game overlay.
 
 ## Features
 
@@ -26,6 +26,22 @@ python gui.py
 
 The GUI can also be started using the installed `game-doctor` command. The command-line monitor remains available as `python lag_doctor.py` or `lag-doctor` after installation.
 
+## Website
+
+The React/Vite website lives in `web/`. [site.yml](.github/workflows/site.yml) builds it from this private source repo and publishes only the static website to the public distribution repo's `gh-pages` branch:
+
+<https://yousefsandoqa.github.io/Game-Doctor-Distribution/>
+
+To work on it locally:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Create a production build with `npm run build` from `web/`.
+
 ## Tests and lint
 
 ```sh
@@ -34,14 +50,22 @@ python -m unittest discover -s tests -v
 ruff check .
 ```
 
-## Windows tester build
+## Desktop installers and tester downloads
 
-The GitHub Actions workflow builds a standalone Windows executable when a version tag such as `v0.1.0` is pushed. It publishes the executable as a GitHub Release asset. Tester download page:
+You can keep this source repository private and use GitHub Free—no Cloudflare account or credit card is needed. A separate public repo contains the built website and public installer releases; it does not contain the Python app source. The release binaries are public so website visitors can download them without signing in.
 
-<https://github.com/yousefsandoqa/Game-Doctor/releases/latest>
+### One-time GitHub setup
 
-The executable is currently unsigned, so Windows SmartScreen may show a warning. A release only appears after the workflow is run from a version tag and completes successfully.
-For testers who are not repository collaborators, the repository must be public for this link to work without signing in.
+1. Create a **public** GitHub repo named `Game-Doctor-Distribution` and initialize it with a README. Keep this app/source repo private.
+2. In the distribution repo, enable Pages from **Settings → Pages → Deploy from a branch**, selecting `gh-pages` and `/ (root)`. The default site URL is `https://yousefsandoqa.github.io/Game-Doctor-Distribution/`.
+3. Create a fine-grained GitHub token restricted to `Game-Doctor-Distribution`, with **Contents: Read and write** permission.
+4. In this private source repo, add Actions variable `DISTRIBUTION_REPOSITORY` with value `yousefsandoqa/Game-Doctor-Distribution`, and Actions secret `DISTRIBUTION_REPO_TOKEN` with the token from step 3.
+5. Merge the site and workflow changes to `main`. The site workflow publishes the generated website to `gh-pages`; the website checks the latest public release in the distribution repo and links directly to the matching installer asset.
+6. Push a version tag such as `v0.1.0`. The release workflow builds Windows and both macOS installers, then publishes those installers plus `SHA256SUMS.txt` as a release in the distribution repo. It does not publish this private source repo.
+
+The download buttons use GitHub's direct release asset URLs—no R2 bucket, manifest, or download server is involved. If the public release is missing, the UI reports that the installer is not published yet.
+
+Installers are unsigned, so Windows SmartScreen or macOS Gatekeeper may show a warning. Code-signing certificates can be added later for a smoother consumer install experience.
 
 ## Why there is no Dockerfile
 
@@ -54,7 +78,12 @@ This is a native Tk desktop app that needs a display and access to the host's ne
 ├── .github/
 │   ├── CODEOWNERS
 │   └── workflows/
+├── installer/
+│   └── windows/
 ├── tests/
+├── web/
+│   ├── public/
+│   └── src/
 ├── LICENSE
 ├── gui.py
 ├── lag_doctor.py

@@ -9,3 +9,8 @@ build/
 dist/
 *.spec
 *.egg-info/
+web/node_modules/
+web/dist/
+web/.vite/
+web/.env.local
+web/.env.*.local
