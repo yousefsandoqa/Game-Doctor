@@ -28,9 +28,9 @@ The GUI can also be started using the installed `game-doctor` command. The comma
 
 ## Website
 
-The React/Vite website lives in `web/` and is deployed to Cloudflare Pages by [site.yml](.github/workflows/site.yml) after changes are pushed to `main`. The GitHub repository can stay private while the Pages site is public:
+The React/Vite website lives in `web/`. [site.yml](.github/workflows/site.yml) builds it from this private source repo and publishes only the static website to the public distribution repo's `gh-pages` branch:
 
-<https://game-doctor-site.pages.dev/>
+<https://yousefsandoqa.github.io/Game-Doctor-Distribution/>
 
 To work on it locally:
 
@@ -52,28 +52,18 @@ ruff check .
 
 ## Desktop installers and tester downloads
 
-The website can serve installer downloads without publishing the source repository or creating a public GitHub Release. The tagged-build workflow publishes only the installer files and a checksum manifest to a public Cloudflare R2 download bucket. Keep the GitHub repository and any GitHub Releases private; the installer binaries themselves must be anonymously downloadable for a no-login, one-click install flow.
+You can keep this source repository private and use GitHub Free—no Cloudflare account or credit card is needed. A separate public repo contains the built website and public installer releases; it does not contain the Python app source. The release binaries are public so website visitors can download them without signing in.
 
-### One-time Cloudflare setup
+### One-time GitHub setup
 
-1. Create an R2 bucket, for example `game-doctor-downloads`.
-2. Connect a download subdomain such as `downloads.example.com` to that bucket. Enable public read access for this bucket/domain. This exposes only the files uploaded there—not your source or GitHub Releases. Use a domain you control.
-3. In Cloudflare Pages, create a **Direct Upload** project named `game-doctor-site` with production branch `main`. The GitHub Actions workflow deploys the built site to it. Add a custom domain to Pages when ready; the default URL is `https://game-doctor-site.pages.dev`.
-4. Configure bucket CORS to allow `GET` and `HEAD` from the website origin (`https://game-doctor-site.pages.dev` and, if used, your custom site domain). The website fetches a JSON manifest from the download domain; the binary links themselves are ordinary browser downloads.
-5. Create an R2 API token restricted to object read/write for this bucket. Do not put these credentials in the website or its JavaScript. Create a separate Cloudflare API token with Cloudflare Pages edit permission for this account.
-6. In GitHub repository **Settings → Secrets and variables → Actions**, add variables:
-   - `R2_ACCOUNT_ID` — Cloudflare account ID.
-   - `R2_BUCKET` — bucket name.
-   - `DOWNLOAD_BASE_URL` — public origin, e.g. `https://downloads.example.com` (no trailing slash).
-   - `DOWNLOAD_MANIFEST_URL` — `https://downloads.example.com/releases/latest.json`.
-   - `CF_ACCOUNT_ID` — Cloudflare account ID.
-   - `CF_PAGES_PROJECT` — Pages project name, e.g. `game-doctor-site`.
-7. Add Actions secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` from the R2 token, plus `CLOUDFLARE_API_TOKEN` for Pages deploys.
-8. After the website is merged to `main`, the workflow builds the public manifest URL into the site and deploys it to Cloudflare Pages.
+1. Create a **public** GitHub repo named `Game-Doctor-Distribution` and initialize it with a README. Keep this app/source repo private.
+2. In the distribution repo, enable Pages from **Settings → Pages → Deploy from a branch**, selecting `gh-pages` and `/ (root)`. The default site URL is `https://yousefsandoqa.github.io/Game-Doctor-Distribution/`.
+3. Create a fine-grained GitHub token restricted to `Game-Doctor-Distribution`, with **Contents: Read and write** permission.
+4. In this private source repo, add Actions variable `DISTRIBUTION_REPOSITORY` with value `yousefsandoqa/Game-Doctor-Distribution`, and Actions secret `DISTRIBUTION_REPO_TOKEN` with the token from step 3.
+5. Merge the site and workflow changes to `main`. The site workflow publishes the generated website to `gh-pages`; the website checks the latest public release in the distribution repo and links directly to the matching installer asset.
+6. Push a version tag such as `v0.1.0`. The release workflow builds Windows and both macOS installers, then publishes those installers plus `SHA256SUMS.txt` as a release in the distribution repo. It does not publish this private source repo.
 
-The matching CORS rule is in [cloudflare-r2-cors.json](infra/cloudflare-r2-cors.json). For local site previews, copy [web/.env.example](web/.env.example) to `web/.env.local` and set your public manifest URL. `DOWNLOAD_BASE_URL` and `DOWNLOAD_MANIFEST_URL` are public URLs, not credentials; only the R2 access keys are secrets.
-
-Push a version tag such as `v0.1.0`. Actions builds the Windows setup executable and Intel/Apple-silicon macOS installers, then uploads versioned assets and `releases/latest.json` to R2. The website checks that manifest and its platform buttons link directly to the installer. Missing assets are shown as unavailable rather than sending visitors to private GitHub Releases. The same manifest publishes SHA-256 checksums.
+The download buttons use GitHub's direct release asset URLs—no R2 bucket, manifest, or download server is involved. If the public release is missing, the UI reports that the installer is not published yet.
 
 Installers are unsigned, so Windows SmartScreen or macOS Gatekeeper may show a warning. Code-signing certificates can be added later for a smoother consumer install experience.
 
@@ -90,7 +80,6 @@ This is a native Tk desktop app that needs a display and access to the host's ne
 │   └── workflows/
 ├── installer/
 │   └── windows/
-├── infra/
 ├── tests/
 ├── web/
 │   ├── public/

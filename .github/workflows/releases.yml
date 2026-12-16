@@ -83,7 +83,7 @@ jobs:
           if-no-files-found: error
 
   publish-downloads:
-    name: Publish private-source installers to public download storage
+    name: Publish installers to public release-only repository
     if: startsWith(github.ref, 'refs/tags/')
     needs: [windows-installer, macos-installers]
     runs-on: ubuntu-latest
@@ -95,43 +95,24 @@ jobs:
           merge-multiple: true
       - name: Generate SHA-256 checksums
         run: cd dist/release && sha256sum *.exe *.pkg > SHA256SUMS.txt
-      - name: Validate download configuration
+      - name: Validate distribution repository configuration
         env:
-          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-          DOWNLOAD_BASE_URL: ${{ vars.DOWNLOAD_BASE_URL }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DISTRIBUTION_REPOSITORY: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          DISTRIBUTION_REPO_TOKEN: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
         run: |
-          test -n "$R2_ACCOUNT_ID" || (echo "Set Actions variable R2_ACCOUNT_ID" >&2; exit 1)
-          test -n "$R2_BUCKET" || (echo "Set Actions variable R2_BUCKET" >&2; exit 1)
-          test -n "$DOWNLOAD_BASE_URL" || (echo "Set Actions variable DOWNLOAD_BASE_URL" >&2; exit 1)
-          test -n "$R2_ACCESS_KEY_ID" || (echo "Set Actions secret R2_ACCESS_KEY_ID" >&2; exit 1)
-          test -n "$R2_SECRET_ACCESS_KEY" || (echo "Set Actions secret R2_SECRET_ACCESS_KEY" >&2; exit 1)
-      - name: Create public download manifest
-        env:
-          DOWNLOAD_BASE_URL: ${{ vars.DOWNLOAD_BASE_URL }}
-        run: |
-          python scripts/create_download_manifest.py \
-            --directory dist/release \
-            --version "$GITHUB_REF_NAME" \
-            --base-url "$DOWNLOAD_BASE_URL" \
-            --output dist/release/latest.json
-      - name: Install AWS CLI
-        run: python -m pip install awscli
-      - name: Upload installers and manifests to Cloudflare R2
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-        run: |
-          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          aws s3 cp dist/release/ "s3://${R2_BUCKET}/releases/${GITHUB_REF_NAME}/" \
-            --recursive --exclude "latest.json" \
-            --endpoint-url "$endpoint" \
-            --cache-control "public, max-age=31536000, immutable"
-          aws s3 cp dist/release/latest.json "s3://${R2_BUCKET}/releases/latest.json" \
-            --endpoint-url "$endpoint" --content-type "application/json" \
-            --cache-control "no-cache, max-age=0, must-revalidate"
+          test -n "$DISTRIBUTION_REPOSITORY" || (echo "Set Actions variable DISTRIBUTION_REPOSITORY (owner/repo)" >&2; exit 1)
+          test -n "$DISTRIBUTION_REPO_TOKEN" || (echo "Set Actions secret DISTRIBUTION_REPO_TOKEN" >&2; exit 1)
+      - name: Publish public installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          token: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          target_commitish: main
+          name: Game Doctor ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/release/GameDoctor-Windows-Setup.exe
+            dist/release/GameDoctor-macOS-AppleSilicon.pkg
+            dist/release/GameDoctor-macOS-Intel.pkg
+            dist/release/SHA256SUMS.txt

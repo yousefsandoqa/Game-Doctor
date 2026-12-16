@@ -20,7 +20,18 @@ import {
 } from 'lucide-react';
 import './styles.css';
 
-const DOWNLOAD_MANIFEST_URL = import.meta.env.VITE_DOWNLOAD_MANIFEST_URL || '';
+const DOWNLOAD_REPOSITORY = import.meta.env.VITE_DOWNLOAD_REPOSITORY || '';
+const RELEASES_URL = DOWNLOAD_REPOSITORY
+  ? `https://github.com/${DOWNLOAD_REPOSITORY}/releases/latest`
+  : '';
+const RELEASE_API_URL = DOWNLOAD_REPOSITORY
+  ? `https://api.github.com/repos/${DOWNLOAD_REPOSITORY}/releases/latest`
+  : '';
+const RELEASE_ASSET_NAMES = {
+  windows: 'GameDoctor-Windows-Setup.exe',
+  macApple: 'GameDoctor-macOS-AppleSilicon.pkg',
+  macIntel: 'GameDoctor-macOS-Intel.pkg',
+};
 
 function detectPlatform() {
   const platform = `${navigator.userAgentData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent}`.toLowerCase();
@@ -102,15 +113,19 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [releaseAssets, setReleaseAssets] = useState(null);
   useEffect(() => {
-    if (!DOWNLOAD_MANIFEST_URL) {
+    if (!RELEASE_API_URL) {
       setReleaseAssets({ assets: {}, version: null });
       return undefined;
     }
     let active = true;
-    fetch(DOWNLOAD_MANIFEST_URL, { cache: 'no-store' })
+    fetch(RELEASE_API_URL, { headers: { Accept: 'application/vnd.github+json' } })
       .then((response) => response.ok ? response.json() : null)
-      .then((manifest) => {
-        if (active) setReleaseAssets(manifest || { assets: {}, version: null });
+      .then((release) => {
+        const assets = Object.fromEntries((release?.assets || []).map((item) => [
+          item.name,
+          { url: item.browser_download_url },
+        ]));
+        if (active) setReleaseAssets({ assets, version: release?.tag_name || null });
       })
       .catch(() => {
         if (active) setReleaseAssets({ assets: {}, version: null });
@@ -123,11 +138,11 @@ function App() {
     { id: 'macIntel', name: 'macOS · Intel', detail: 'Intel-based Macs', icon: '◌' },
   ];
   const platformDownload = {
-    windows: { key: 'windows', label: 'Download for Windows', note: 'Windows 10 / 11 · 64-bit · Installer' },
-    macApple: { key: 'macApple', label: 'Download for macOS', note: 'Apple silicon · .pkg installer' },
-    macIntel: { key: 'macIntel', label: 'Download for macOS', note: 'Intel Mac · .pkg installer' },
+    windows: { asset: RELEASE_ASSET_NAMES.windows, label: 'Download for Windows', note: 'Windows 10 / 11 · 64-bit · Installer' },
+    macApple: { asset: RELEASE_ASSET_NAMES.macApple, label: 'Download for macOS', note: 'Apple silicon · .pkg installer' },
+    macIntel: { asset: RELEASE_ASSET_NAMES.macIntel, label: 'Download for macOS', note: 'Intel Mac · .pkg installer' },
   }[platform];
-  const asset = platformDownload ? releaseAssets?.assets?.[platformDownload.key] : null;
+  const asset = platformDownload ? releaseAssets?.assets?.[platformDownload.asset] : null;
   const installerReady = Boolean(asset?.url);
   const selectedDownload = installerReady
     ? { ...platformDownload, href: asset.url }
@@ -223,7 +238,7 @@ function App() {
                 {platform === 'mac' && <span className="download-sub">Choose Apple silicon or Intel above to get the matching build.</span>}
                 {releaseAssets && !installerReady && platform !== 'mac' && platform !== 'other' && <span className="download-sub">The installer is not published yet. Please check back soon.</span>}
                 {releaseAssets?.version && <span className="download-sub">Latest version: {releaseAssets.version}</span>}
-                {DOWNLOAD_MANIFEST_URL && <a href={DOWNLOAD_MANIFEST_URL} className="all-releases" target="_blank" rel="noreferrer">View version and checksums <ArrowUpRight size={14} /></a>}
+                {RELEASES_URL && <a href={RELEASES_URL} className="all-releases" target="_blank" rel="noreferrer">View releases and checksums <ArrowUpRight size={14} /></a>}
               </div>
               <div className="install-note"><ShieldCheck size={15} /><span><b>Installer, then you’re in.</b> Windows setup adds a desktop shortcut. On Mac, open the .pkg installer and follow the steps to add Game Doctor to Applications.</span></div>
             </div>
@@ -231,7 +246,7 @@ function App() {
         </section>
       </main>
 
-      <footer className="site-footer section-wrap"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Activity size={18} strokeWidth={2.8} /></span><span>GAME<span className="brand-light">DOCTOR</span><small>PERFORMANCE TOOLS</small></span></a><span className="footer-copy">© {new Date().getFullYear()} Game Doctor · Independent project</span><div className="footer-links"><a href="#about">About</a><a href="#ownership">Ownership</a>{DOWNLOAD_MANIFEST_URL && <a href={DOWNLOAD_MANIFEST_URL} target="_blank" rel="noreferrer">Downloads <ArrowUpRight size={12} /></a>}</div></footer>
+      <footer className="site-footer section-wrap"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Activity size={18} strokeWidth={2.8} /></span><span>GAME<span className="brand-light">DOCTOR</span><small>PERFORMANCE TOOLS</small></span></a><span className="footer-copy">© {new Date().getFullYear()} Game Doctor · Independent project</span><div className="footer-links"><a href="#about">About</a><a href="#ownership">Ownership</a>{RELEASES_URL && <a href={RELEASES_URL} target="_blank" rel="noreferrer">Downloads <ArrowUpRight size={12} /></a>}</div></footer>
     </div>
   );
 }
