@@ -1,0 +1,41 @@
+/* Supporting text was intentionally small in the initial mockup; raise it one step for readability. */
+.announcement { font-size: 11px; }
+.brand small { font-size: 10px; }
+.main-nav { font-size: 13px; }
+.platform-note { font-size: 10px; }
+.visual-caption,
+.hero-bottomline { font-size: 9px; }
+.feature-card > p { font-size: 12px; }
+.mini-metrics small,
+.resource-list > div,
+.evidence-preview,
+.overlay-stats small,
+.overlay-chart-label,
+.overlay-foot { font-size: 9px; }
+.graph-frame-head,
+.graph-label,
+.owner-label,
+.footer-copy,
+.footer-links { font-size: 9px; }
+.owner-info p { font-size: 11px; }
+.download-panel-head { font-size: 9px; }
+.platform-label b { font-size: 12px; }
+.platform-label small { font-size: 9px; }
+.download-sub,
+.all-releases,
+.install-note { font-size: 10px; }
+.download-assurance { font-size: 10px; }
+
+@media (max-width: 760px) {
+  .announcement { font-size: 9px; }
+}
+
+@media (max-width: 460px) {
+  .platform-note { font-size: 9px; }
+  .visual-caption,
+  .hero-bottomline { font-size: 8px; }
+  .graph-legend { font-size: 7px; }
+  .graph-label { font-size: 8px; }
+  .footer-copy,
+  .footer-links { font-size: 9px; }
+}

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import './styles.css';
+import './typography.css';
 
 const DOWNLOAD_REPOSITORY = import.meta.env.VITE_DOWNLOAD_REPOSITORY || '';
 const RELEASES_URL = DOWNLOAD_REPOSITORY
