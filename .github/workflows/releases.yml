@@ -80,14 +80,22 @@ jobs:
           # This makes the destination unambiguous: /Applications/GameDoctor.app.
           mkdir -p dist/pkgroot
           ditto dist/GameDoctor.app dist/pkgroot/GameDoctor.app
+          pkgbuild --analyze --root dist/pkgroot dist/components.plist
+          python scripts/prepare_macos_pkg_components.py dist/components.plist
           version="${GITHUB_REF_NAME#v}"
           if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then version="0.1.1"; fi
           pkgbuild \
             --root dist/pkgroot \
+            --component-plist dist/components.plist \
             --install-location /Applications \
             --identifier com.yousefsandoqa.gamedoctor \
             --version "$version" \
             "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg"
+          pkgutil --expand-full "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg" dist/pkg-inspect
+          if ! grep -q 'relocatable="false"' dist/pkg-inspect/PackageInfo; then
+            echo "Package did not disable relocatable bundle behavior" >&2
+            exit 1
+          fi
           pkgutil --payload-files "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg" \
             | grep -E '(^|/)GameDoctor\.app/Contents/MacOS/GameDoctor$'
       - name: Upload macOS installer artifact
