@@ -28,6 +28,8 @@ const RELEASES_URL = DOWNLOAD_REPOSITORY
 const RELEASE_API_URL = DOWNLOAD_REPOSITORY
   ? `https://api.github.com/repos/${DOWNLOAD_REPOSITORY}/releases/latest`
   : '';
+const latestReleaseAssetUrl = (filename) =>
+  `${RELEASES_URL}/download/${encodeURIComponent(filename)}`;
 const RELEASE_ASSET_NAMES = {
   windows: 'GameDoctor-Windows-Setup.exe',
   macApple: 'GameDoctor-macOS-AppleSilicon.pkg',
@@ -146,7 +148,7 @@ function App() {
   const asset = platformDownload ? releaseAssets?.assets?.[platformDownload.asset] : null;
   const installerReady = Boolean(asset?.url);
   const selectedDownload = installerReady
-    ? { ...platformDownload, href: asset.url }
+    ? { ...platformDownload, href: latestReleaseAssetUrl(platformDownload.asset) }
     : null;
 
   const closeMenu = () => setMenuOpen(false);
@@ -234,7 +236,7 @@ function App() {
                 {platforms.map((option) => <button key={option.id} className={`platform-option ${platform === option.id ? 'platform-selected' : ''}`} onClick={() => setPlatform(option.id)}><span className="platform-glyph">{option.icon}</span><span className="platform-label"><b>{option.name}</b><small>{option.detail}</small></span>{platform === option.id && <Check size={17} className="platform-check" />}</button>)}
               </div>
               <div className="download-panel-action">
-                {platformDownload && <><a className={`button ${installerReady ? 'button-primary' : 'button-disabled'} download-button`} href={installerReady ? asset.url : '#download'} aria-disabled={!installerReady}><Download size={17} /> {installerReady ? platformDownload.label : `${platformDownload.label.replace('Download for ', '')} installer not published yet`} <ArrowRight size={16} /></a>{platform.startsWith('mac') && <span className="download-sub">{platform === 'macIntel' ? 'Intel Mac selected' : 'Apple silicon selected'} · Check your Mac type above</span>}</>}
+                {platformDownload && <><a className={`button ${installerReady ? 'button-primary' : 'button-disabled'} download-button`} href={installerReady ? latestReleaseAssetUrl(platformDownload.asset) : '#download'} aria-disabled={!installerReady}><Download size={17} /> {installerReady ? platformDownload.label : `${platformDownload.label.replace('Download for ', '')} installer not published yet`} <ArrowRight size={16} /></a>{platform.startsWith('mac') && <span className="download-sub">{platform === 'macIntel' ? 'Intel Mac selected' : 'Apple silicon selected'} · Check your Mac type above</span>}</>}
                 {platform === 'other' && <span className="download-sub">Select Windows or macOS above to continue.</span>}
                 {platform === 'mac' && <span className="download-sub">Choose Apple silicon or Intel above to get the matching build.</span>}
                 {releaseAssets && !installerReady && platform !== 'mac' && platform !== 'other' && <span className="download-sub">The installer is not published yet. Please check back soon.</span>}
