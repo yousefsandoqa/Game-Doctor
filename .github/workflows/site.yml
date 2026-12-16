@@ -34,17 +34,14 @@ jobs:
         run: npm ci
       - name: Build website
         working-directory: web
-        env:
-          DISTRIBUTION_REPOSITORY: ${{ vars.DISTRIBUTION_REPOSITORY }}
         run: |
-          test -n "$DISTRIBUTION_REPOSITORY" || (echo "Set Actions variable DISTRIBUTION_REPOSITORY (owner/repo)" >&2; exit 1)
-          VITE_DOWNLOAD_REPOSITORY="$DISTRIBUTION_REPOSITORY" \
-          VITE_BASE_PATH="/${DISTRIBUTION_REPOSITORY##*/}/" npm run build
+          VITE_DOWNLOAD_REPOSITORY="yousefsandoqa/Game-Doctor-Distribution" \
+          VITE_BASE_PATH="/Game-Doctor-Distribution/" npm run build
       - name: Publish site to public distribution repository
         uses: peaceiris/actions-gh-pages@v4
         with:
           personal_token: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
-          external_repository: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          external_repository: yousefsandoqa/Game-Doctor-Distribution
           publish_branch: gh-pages
           publish_dir: ./web/dist
           force_orphan: true

@@ -59,7 +59,7 @@ You can keep this source repository private and use GitHub Free—no Cloudflare 
 1. Create a **public** GitHub repo named `Game-Doctor-Distribution` and initialize it with a README. Keep this app/source repo private.
 2. In the distribution repo, enable Pages from **Settings → Pages → Deploy from a branch**, selecting `gh-pages` and `/ (root)`. The default site URL is `https://yousefsandoqa.github.io/Game-Doctor-Distribution/`.
 3. Create a fine-grained GitHub token restricted to `Game-Doctor-Distribution`, with **Contents: Read and write** permission.
-4. In this private source repo, add Actions variable `DISTRIBUTION_REPOSITORY` with value `yousefsandoqa/Game-Doctor-Distribution`, and Actions secret `DISTRIBUTION_REPO_TOKEN` with the token from step 3.
+4. In this private source repo, add the Actions secret `DISTRIBUTION_REPO_TOKEN` with the token from step 3. The distribution repo name is already configured in the workflows; no Actions variable is needed.
 5. Merge the site and workflow changes to `main`. The site workflow publishes the generated website to `gh-pages`; the website checks the latest public release in the distribution repo and links directly to the matching installer asset.
 6. Push a version tag such as `v0.1.0`. The release workflow builds Windows and both macOS installers, then publishes those installers plus `SHA256SUMS.txt` as a release in the distribution repo. It does not publish this private source repo.
 
