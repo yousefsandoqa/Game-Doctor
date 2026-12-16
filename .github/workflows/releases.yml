@@ -74,7 +74,22 @@ jobs:
       - name: Build macOS application bundle
         run: pyinstaller --noconfirm --clean --windowed --name GameDoctor gui.py
       - name: Build macOS installer package
-        run: pkgbuild --component dist/GameDoctor.app --install-location /Applications --identifier com.yousefsandoqa.gamedoctor --version 0.1.0 "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg"
+        shell: bash
+        run: |
+          # Stage the app as an ordinary package payload instead of a relocatable component.
+          # This makes the destination unambiguous: /Applications/GameDoctor.app.
+          mkdir -p dist/pkgroot
+          ditto dist/GameDoctor.app dist/pkgroot/GameDoctor.app
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then version="0.1.1"; fi
+          pkgbuild \
+            --root dist/pkgroot \
+            --install-location /Applications \
+            --identifier com.yousefsandoqa.gamedoctor \
+            --version "$version" \
+            "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg"
+          pkgutil --payload-files "dist/GameDoctor-macOS-${{ matrix.arch }}.pkg" \
+            | grep -E '(^|/)GameDoctor\.app/Contents/MacOS/GameDoctor$'
       - name: Upload macOS installer artifact
         uses: actions/upload-artifact@v4
         with:
