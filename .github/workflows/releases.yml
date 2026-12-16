@@ -95,17 +95,15 @@ jobs:
           merge-multiple: true
       - name: Generate SHA-256 checksums
         run: cd dist/release && sha256sum *.exe *.pkg > SHA256SUMS.txt
-      - name: Validate distribution repository configuration
+      - name: Validate distribution token
         env:
-          DISTRIBUTION_REPOSITORY: ${{ vars.DISTRIBUTION_REPOSITORY }}
           DISTRIBUTION_REPO_TOKEN: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
         run: |
-          test -n "$DISTRIBUTION_REPOSITORY" || (echo "Set Actions variable DISTRIBUTION_REPOSITORY (owner/repo)" >&2; exit 1)
           test -n "$DISTRIBUTION_REPO_TOKEN" || (echo "Set Actions secret DISTRIBUTION_REPO_TOKEN" >&2; exit 1)
       - name: Publish public installer release
         uses: softprops/action-gh-release@v2
         with:
-          repository: ${{ vars.DISTRIBUTION_REPOSITORY }}
+          repository: yousefsandoqa/Game-Doctor-Distribution
           token: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
           tag_name: ${{ github.ref_name }}
           target_commitish: main
