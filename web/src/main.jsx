@@ -22,6 +22,9 @@ import './styles.css';
 import './typography.css';
 
 const DOWNLOAD_REPOSITORY = import.meta.env.VITE_DOWNLOAD_REPOSITORY || '';
+const MICROSOFT_STORE_URL = import.meta.env.VITE_MICROSOFT_STORE_URL
+  || 'https://apps.microsoft.com/detail/REPLACE_WITH_STORE_PRODUCT_ID';
+const MICROSOFT_STORE_LINK_READY = !MICROSOFT_STORE_URL.includes('REPLACE_WITH_STORE_PRODUCT_ID');
 const RELEASES_URL = DOWNLOAD_REPOSITORY
   ? `https://github.com/${DOWNLOAD_REPOSITORY}/releases/latest`
   : '';
@@ -237,9 +240,35 @@ function App() {
               </div>
               <div className="download-panel-action">
                 {platformDownload && <><a className={`button ${installerReady ? 'button-primary' : 'button-disabled'} download-button`} href={installerReady ? latestReleaseAssetUrl(platformDownload.asset) : '#download'} aria-disabled={!installerReady}><Download size={17} /> {installerReady ? platformDownload.label : `${platformDownload.label.replace('Download for ', '')} installer not published yet`} <ArrowRight size={16} /></a>{platform.startsWith('mac') && <span className="download-sub">{platform === 'macIntel' ? 'Intel Mac selected' : 'Apple silicon selected'} · Check your Mac type above</span>}</>}
+                {platform === 'windows' && <div className="store-cta">
+                  {MICROSOFT_STORE_LINK_READY ? (
+                    <a className="button store-button" href={MICROSOFT_STORE_URL} target="_blank" rel="noreferrer">
+                      <svg className="microsoft-mark" viewBox="0 0 20 20" aria-hidden="true">
+                        <path fill="#f25022" d="M1 1h8.5v8.5H1z" />
+                        <path fill="#7fba00" d="M10.5 1H19v8.5h-8.5z" />
+                        <path fill="#00a4ef" d="M1 10.5h8.5V19H1z" />
+                        <path fill="#ffb900" d="M10.5 10.5H19V19h-8.5z" />
+                      </svg>
+                      Get it from Microsoft Store
+                      <ArrowUpRight size={15} />
+                    </a>
+                  ) : (
+                    <button className="button store-button store-button-pending" type="button" disabled>
+                      <svg className="microsoft-mark" viewBox="0 0 20 20" aria-hidden="true">
+                        <path fill="#f25022" d="M1 1h8.5v8.5H1z" />
+                        <path fill="#7fba00" d="M10.5 1H19v8.5h-8.5z" />
+                        <path fill="#00a4ef" d="M1 10.5h8.5V19H1z" />
+                        <path fill="#ffb900" d="M10.5 10.5H19V19h-8.5z" />
+                      </svg>
+                      Get it from Microsoft Store
+                      <span className="store-coming-soon">Coming soon</span>
+                    </button>
+                  )}
+                  {!MICROSOFT_STORE_LINK_READY && <span className="store-note">Store listing link will be active once the app is published.</span>}
+                </div>}
                 {platform === 'other' && <span className="download-sub">Select Windows or macOS above to continue.</span>}
                 {platform === 'mac' && <span className="download-sub">Choose Apple silicon or Intel above to get the matching build.</span>}
-                {releaseAssets && !installerReady && platform !== 'mac' && platform !== 'other' && <span className="download-sub">The installer is not published yet. Please check back soon.</span>}
+                {releaseAssets && !installerReady && platform.startsWith('mac') && <span className="download-sub">The installer is not published yet. Please check back soon.</span>}
                 {releaseAssets?.version && <span className="download-sub">Latest version: {releaseAssets.version}</span>}
                 {RELEASES_URL && <a href={RELEASES_URL} className="all-releases" target="_blank" rel="noreferrer">View releases and checksums <ArrowUpRight size={14} /></a>}
               </div>
@@ -249,7 +278,7 @@ function App() {
         </section>
       </main>
 
-      <footer className="site-footer section-wrap"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Activity size={18} strokeWidth={2.8} /></span><span>GAME<span className="brand-light">DOCTOR</span><small>PERFORMANCE TOOLS</small></span></a><span className="footer-copy">© {new Date().getFullYear()} Game Doctor · Independent project</span><div className="footer-links"><a href="#about">About</a><a href="#ownership">Ownership</a>{RELEASES_URL && <a href={RELEASES_URL} target="_blank" rel="noreferrer">Downloads <ArrowUpRight size={12} /></a>}</div></footer>
+      <footer className="site-footer section-wrap"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Activity size={18} strokeWidth={2.8} /></span><span>GAME<span className="brand-light">DOCTOR</span><small>PERFORMANCE TOOLS</small></span></a><span className="footer-copy">© {new Date().getFullYear()} Game Doctor · Independent project</span><div className="footer-links"><a href="#about">About</a><a href="#ownership">Ownership</a><a href={`${import.meta.env.BASE_URL}privacy-policy.html`}>Privacy</a>{RELEASES_URL && <a href={RELEASES_URL} target="_blank" rel="noreferrer">Downloads <ArrowUpRight size={12} /></a>}</div></footer>
     </div>
   );
 }
