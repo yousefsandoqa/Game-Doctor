@@ -23,7 +23,7 @@ import './typography.css';
 
 const DOWNLOAD_REPOSITORY = import.meta.env.VITE_DOWNLOAD_REPOSITORY || '';
 const MICROSOFT_STORE_URL = import.meta.env.VITE_MICROSOFT_STORE_URL
-  || 'https://apps.microsoft.com/detail/9PNXQ4V639FC';
+  || 'https://apps.microsoft.com/store/detail/9PNXQ4V639FC?cid=DevShareMCLPCS';
 const MICROSOFT_STORE_LINK_READY = !MICROSOFT_STORE_URL.includes('REPLACE_WITH_STORE_PRODUCT_ID');
 const RELEASES_URL = DOWNLOAD_REPOSITORY
   ? `https://github.com/${DOWNLOAD_REPOSITORY}/releases/latest`
