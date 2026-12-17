@@ -36,7 +36,6 @@ jobs:
         working-directory: web
         run: |
           VITE_DOWNLOAD_REPOSITORY="yousefsandoqa/Game-Doctor-Distribution" \
-          VITE_MICROSOFT_STORE_URL="https://apps.microsoft.com/detail/REPLACE_WITH_STORE_PRODUCT_ID" \
           VITE_BASE_PATH="/Game-Doctor-Distribution/" npm run build
       - name: Publish site to public distribution repository
         uses: peaceiris/actions-gh-pages@v4

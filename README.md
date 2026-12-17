@@ -34,7 +34,7 @@ The React/Vite website lives in `web/`. [site.yml](.github/workflows/site.yml) b
 
 The privacy policy is available in [privacy-policy.md](privacy-policy.md) and as the published web page at [web/public/privacy-policy.html](web/public/privacy-policy.html): <https://yousefsandoqa.github.io/Game-Doctor-Distribution/privacy-policy.html>. Use the public URL in the Microsoft Store listing.
 
-The website's Windows download panel includes a Microsoft Store button. It is intentionally disabled while its placeholder product URL is configured in [.github/workflows/site.yml](.github/workflows/site.yml). After the Store listing is published, replace `REPLACE_WITH_STORE_PRODUCT_ID` with the Store product ID; the button will then link to the live listing while the direct installer remains available.
+The website's Windows download panel links to the Microsoft Store listing configured by `MICROSOFT_STORE_URL` in [web/src/main.jsx](web/src/main.jsx). The site workflow uses that URL when building the website, so update it there when the listing link changes. The direct installer remains available from the public release.
 
 To work on it locally:
 
