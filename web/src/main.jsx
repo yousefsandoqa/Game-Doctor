@@ -23,7 +23,7 @@ import './typography.css';
 
 const DOWNLOAD_REPOSITORY = import.meta.env.VITE_DOWNLOAD_REPOSITORY || '';
 const MICROSOFT_STORE_URL = import.meta.env.VITE_MICROSOFT_STORE_URL
-  || 'https://apps.microsoft.com/detail/REPLACE_WITH_STORE_PRODUCT_ID';
+  || 'https://apps.microsoft.com/detail/9PNXQ4V639FC';
 const MICROSOFT_STORE_LINK_READY = !MICROSOFT_STORE_URL.includes('REPLACE_WITH_STORE_PRODUCT_ID');
 const RELEASES_URL = DOWNLOAD_REPOSITORY
   ? `https://github.com/${DOWNLOAD_REPOSITORY}/releases/latest`
@@ -34,10 +34,24 @@ const RELEASE_API_URL = DOWNLOAD_REPOSITORY
 const latestReleaseAssetUrl = (filename) =>
   `${RELEASES_URL}/download/${encodeURIComponent(filename)}`;
 const RELEASE_ASSET_NAMES = {
-  windows: 'GameDoctor-Windows-Setup.exe',
   macApple: 'GameDoctor-macOS-AppleSilicon.pkg',
   macIntel: 'GameDoctor-macOS-Intel.pkg',
 };
+
+function AppleMark({ className = '' }) {
+  return <span className={`apple-mark ${className}`} aria-hidden="true"></span>;
+}
+
+function MicrosoftMark() {
+  return (
+    <svg className="microsoft-mark" viewBox="0 0 20 20" aria-hidden="true">
+      <path fill="#f25022" d="M1 1h8.5v8.5H1z" />
+      <path fill="#7fba00" d="M10.5 1H19v8.5h-8.5z" />
+      <path fill="#00a4ef" d="M1 10.5h8.5V19H1z" />
+      <path fill="#ffb900" d="M10.5 10.5H19V19h-8.5z" />
+    </svg>
+  );
+}
 
 function detectPlatform() {
   const platform = `${navigator.userAgentData?.platform || ''} ${navigator.platform || ''} ${navigator.userAgent}`.toLowerCase();
@@ -116,6 +130,7 @@ function OverlayPreview() {
 
 function App() {
   const [platform, setPlatform] = useState(detectPlatform);
+  const [macArchitecture, setMacArchitecture] = useState('macApple');
   const [menuOpen, setMenuOpen] = useState(false);
   const [releaseAssets, setReleaseAssets] = useState(null);
   useEffect(() => {
@@ -139,19 +154,17 @@ function App() {
     return () => { active = false; };
   }, []);
   const platforms = [
-    { id: 'windows', name: 'Windows', detail: 'Windows 10 / 11 · x64', icon: '⊞' },
-    { id: 'macApple', name: 'macOS · Apple silicon', detail: 'M-series Macs', icon: '◉' },
-    { id: 'macIntel', name: 'macOS · Intel', detail: 'Intel-based Macs', icon: '◌' },
+    { id: 'windows', name: 'Windows', detail: 'Windows 10 / 11 · x64', icon: 'windows' },
+    { id: 'mac', name: 'macOS', detail: 'Choose your Mac architecture', icon: 'apple' },
   ];
-  const platformDownload = {
-    windows: { asset: RELEASE_ASSET_NAMES.windows, label: 'Download for Windows', note: 'Windows 10 / 11 · 64-bit · Installer' },
-    macApple: { asset: RELEASE_ASSET_NAMES.macApple, label: 'Download for macOS', note: 'Apple silicon · .pkg installer' },
-    macIntel: { asset: RELEASE_ASSET_NAMES.macIntel, label: 'Download for macOS', note: 'Intel Mac · .pkg installer' },
-  }[platform];
-  const asset = platformDownload ? releaseAssets?.assets?.[platformDownload.asset] : null;
+  const macDownload = {
+    macApple: { asset: RELEASE_ASSET_NAMES.macApple, label: 'Download for Apple silicon', note: 'M-series Macs · .pkg installer' },
+    macIntel: { asset: RELEASE_ASSET_NAMES.macIntel, label: 'Download for Intel Mac', note: 'Intel-based Macs · .pkg installer' },
+  }[macArchitecture];
+  const asset = platform === 'mac' ? releaseAssets?.assets?.[macDownload.asset] : null;
   const installerReady = Boolean(asset?.url);
-  const selectedDownload = installerReady
-    ? { ...platformDownload, href: latestReleaseAssetUrl(platformDownload.asset) }
+  const selectedDownload = platform === 'mac' && installerReady
+    ? { ...macDownload, href: latestReleaseAssetUrl(macDownload.asset) }
     : null;
 
   const closeMenu = () => setMenuOpen(false);
@@ -180,14 +193,16 @@ function App() {
             <h1>Know what’s<br />holding you <span>back.</span></h1>
             <p className="hero-intro">A clear read on your connection and your PC—so when the game stutters, you know where to look.</p>
             <div className="hero-actions">
-              {selectedDownload ? (
+              {platform === 'windows' ? (
+                <a className="button button-primary" href={MICROSOFT_STORE_URL} target="_blank" rel="noreferrer"><MicrosoftMark /> Get it from Microsoft Store <ArrowRight size={16} /></a>
+              ) : selectedDownload ? (
                 <a className="button button-primary" href={selectedDownload.href}><Download size={17} /> {selectedDownload.label} <ArrowRight size={16} /></a>
               ) : (
                 <a className="button button-primary" href="#download"><MonitorDown size={17} /> Find your download <ArrowRight size={16} /></a>
               )}
               <a className="button button-quiet" href="#product">Explore the overlay <ArrowDownRight size={15} /></a>
             </div>
-            <div className="platform-note"><ShieldCheck size={14} /> {selectedDownload ? selectedDownload.note : 'Available for Windows and macOS'} <span className="note-divider" /> Free during early access</div>
+            <div className="platform-note"><ShieldCheck size={14} /> {platform === 'windows' ? 'Windows 10 / 11 · 64-bit' : selectedDownload ? selectedDownload.note : 'Available for Windows and macOS'} <span className="note-divider" /> Free during early access</div>
           </div>
           <div className="hero-visual"><OverlayPreview /><div className="visual-caption"><span>01 / DESKTOP PERFORMANCE HUD CONCEPT</span><span>DESIGNED TO STAY OUT OF YOUR WAY</span></div></div>
           <div className="hero-bottomline"><span>NETWORK CLARITY. SYSTEM INSIGHT.</span><span>SCROLL TO EXPLORE <ChevronDown size={14} /></span></div>
@@ -236,30 +251,51 @@ function App() {
             <div className="download-panel">
               <div className="download-panel-head"><span>SELECT YOUR PLATFORM</span><span className="platform-detected"><i /> {platform === 'mac' ? 'CHOOSE MAC TYPE' : platform === 'other' ? 'CHOOSE BELOW' : 'PLATFORM DETECTED'}</span></div>
               <div className="platform-options">
-                {platforms.map((option) => <button key={option.id} className={`platform-option ${platform === option.id ? 'platform-selected' : ''}`} onClick={() => setPlatform(option.id)}><span className="platform-glyph">{option.icon}</span><span className="platform-label"><b>{option.name}</b><small>{option.detail}</small></span>{platform === option.id && <Check size={17} className="platform-check" />}</button>)}
+                {platforms.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={`platform-option ${platform === option.id ? 'platform-selected' : ''}`}
+                    onClick={() => setPlatform(option.id)}
+                  >
+                    <span className="platform-glyph">
+                      {option.icon === 'apple' ? <AppleMark /> : <span className="windows-glyph" aria-hidden="true">⊞</span>}
+                    </span>
+                    <span className="platform-label"><b>{option.name}</b><small>{option.detail}</small></span>
+                    {platform === option.id && <Check size={17} className="platform-check" />}
+                  </button>
+                ))}
               </div>
+              {platform === 'mac' && (
+                <div className="architecture-options" aria-label="Choose your Mac architecture">
+                  <span className="architecture-title">Choose your Mac type</span>
+                  <div className="architecture-grid">
+                    <button type="button" className={`architecture-option ${macArchitecture === 'macApple' ? 'architecture-selected' : ''}`} onClick={() => setMacArchitecture('macApple')}>
+                      <span><b>Apple silicon</b><small>M1 · M2 · M3 · M4</small></span>
+                      {macArchitecture === 'macApple' && <Check size={15} />}
+                    </button>
+                    <button type="button" className={`architecture-option ${macArchitecture === 'macIntel' ? 'architecture-selected' : ''}`} onClick={() => setMacArchitecture('macIntel')}>
+                      <span><b>Intel</b><small>Intel-based Macs</small></span>
+                      {macArchitecture === 'macIntel' && <Check size={15} />}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="download-panel-action">
-                {platformDownload && <><a className={`button ${installerReady ? 'button-primary' : 'button-disabled'} download-button`} href={installerReady ? latestReleaseAssetUrl(platformDownload.asset) : '#download'} aria-disabled={!installerReady}><Download size={17} /> {installerReady ? platformDownload.label : `${platformDownload.label.replace('Download for ', '')} installer not published yet`} <ArrowRight size={16} /></a>{platform.startsWith('mac') && <span className="download-sub">{platform === 'macIntel' ? 'Intel Mac selected' : 'Apple silicon selected'} · Check your Mac type above</span>}</>}
+                {platform === 'mac' && <>
+                  <a className={`button ${installerReady ? 'button-primary' : 'button-disabled'} download-button`} href={installerReady ? latestReleaseAssetUrl(macDownload.asset) : '#download'} aria-disabled={!installerReady}><Download size={17} /> {installerReady ? macDownload.label : `${macDownload.label.replace('Download for ', '')} installer not published yet`} <ArrowRight size={16} /></a>
+                  <span className="download-sub">{macArchitecture === 'macIntel' ? 'Intel Mac selected' : 'Apple silicon selected'} · Matching installer ready below</span>
+                </>}
                 {platform === 'windows' && <div className="store-cta">
                   {MICROSOFT_STORE_LINK_READY ? (
                     <a className="button store-button" href={MICROSOFT_STORE_URL} target="_blank" rel="noreferrer">
-                      <svg className="microsoft-mark" viewBox="0 0 20 20" aria-hidden="true">
-                        <path fill="#f25022" d="M1 1h8.5v8.5H1z" />
-                        <path fill="#7fba00" d="M10.5 1H19v8.5h-8.5z" />
-                        <path fill="#00a4ef" d="M1 10.5h8.5V19H1z" />
-                        <path fill="#ffb900" d="M10.5 10.5H19V19h-8.5z" />
-                      </svg>
+                      <MicrosoftMark />
                       Get it from Microsoft Store
                       <ArrowUpRight size={15} />
                     </a>
                   ) : (
                     <button className="button store-button store-button-pending" type="button" disabled>
-                      <svg className="microsoft-mark" viewBox="0 0 20 20" aria-hidden="true">
-                        <path fill="#f25022" d="M1 1h8.5v8.5H1z" />
-                        <path fill="#7fba00" d="M10.5 1H19v8.5h-8.5z" />
-                        <path fill="#00a4ef" d="M1 10.5h8.5V19H1z" />
-                        <path fill="#ffb900" d="M10.5 10.5H19V19h-8.5z" />
-                      </svg>
+                      <MicrosoftMark />
                       Get it from Microsoft Store
                       <span className="store-coming-soon">Coming soon</span>
                     </button>
@@ -267,7 +303,6 @@ function App() {
                   {!MICROSOFT_STORE_LINK_READY && <span className="store-note">Store listing link will be active once the app is published.</span>}
                 </div>}
                 {platform === 'other' && <span className="download-sub">Select Windows or macOS above to continue.</span>}
-                {platform === 'mac' && <span className="download-sub">Choose Apple silicon or Intel above to get the matching build.</span>}
                 {releaseAssets && !installerReady && platform.startsWith('mac') && <span className="download-sub">The installer is not published yet. Please check back soon.</span>}
                 {releaseAssets?.version && <span className="download-sub">Latest version: {releaseAssets.version}</span>}
                 {RELEASES_URL && <a href={RELEASES_URL} className="all-releases" target="_blank" rel="noreferrer">View releases and checksums <ArrowUpRight size={14} /></a>}
