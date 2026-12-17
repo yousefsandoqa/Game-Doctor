@@ -63,6 +63,8 @@ You can keep this source repository private and use GitHub Free—no Cloudflare 
 5. Merge the site and workflow changes to `main`. The site workflow publishes the generated website to `gh-pages`; the website checks the latest public release in the distribution repo and links directly to the matching installer asset.
 6. Push a version tag such as `v0.1.0`. The release workflow builds Windows and both macOS installers, then publishes those installers plus `SHA256SUMS.txt` as a release in the distribution repo. It does not publish this private source repo.
 
+The Windows release also includes `GameDoctor-MicrosoftStore-x64.msix` for Partner Center submission. Upload that package from the app's **Packages** page; it targets Windows Desktop x64 and uses the app identity reserved in Partner Center. The package is unsigned because Microsoft signs Store packages after certification. The workflow retains the existing Windows setup `.exe` for direct downloads. Store updates are not submitted automatically: upload a new package in a new Partner Center submission and complete certification for each release. Store package versions are mapped from `vMAJOR.MINOR.PATCH` to `1.(MAJOR × 1000 + MINOR).PATCH.0` to keep the Store-required first field nonzero and the fourth field zero.
+
 The download buttons use GitHub's direct release asset URLs—no R2 bucket, manifest, or download server is involved. If the public release is missing, the UI reports that the installer is not published yet.
 
 Installers are unsigned, so Windows SmartScreen or macOS Gatekeeper may show a warning. Code-signing certificates can be added later for a smoother consumer install experience.

@@ -13,7 +13,7 @@ authors = [{ name = "Game Doctor contributors" }]
 dependencies = ["psutil>=5.9"]
 
 [project.optional-dependencies]
-dev = ["pyinstaller>=6.0", "ruff>=0.11"]
+dev = ["pyinstaller>=6.0", "ruff>=0.11", "Pillow>=11"]
 
 [project.scripts]
 lag-doctor = "lag_doctor:main"

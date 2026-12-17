@@ -26,6 +26,18 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build desktop application
         run: pyinstaller --noconfirm --clean --windowed --name GameDoctor gui.py
+      - name: Build Microsoft Store MSIX package
+        shell: pwsh
+        run: |
+          $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\MakeAppx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1
+          if (-not $makeAppx) { throw "Windows SDK MakeAppx.exe was not found" }
+          python scripts/build_windows_msix.py `
+            --makeappx "$($makeAppx.FullName)" `
+            --source dist/GameDoctor `
+            --output dist/GameDoctor-MicrosoftStore-x64.msix `
+            --version $env:GITHUB_REF_NAME
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build Windows installer
@@ -35,6 +47,12 @@ jobs:
         with:
           name: GameDoctor-Windows-Setup
           path: dist/GameDoctor-Windows-Setup.exe
+          if-no-files-found: error
+      - name: Upload Microsoft Store package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameDoctor-MicrosoftStore-x64
+          path: dist/GameDoctor-MicrosoftStore-x64.msix
           if-no-files-found: error
 
   macos-installers:
@@ -117,7 +135,7 @@ jobs:
           path: dist/release
           merge-multiple: true
       - name: Generate SHA-256 checksums
-        run: cd dist/release && sha256sum *.exe *.pkg > SHA256SUMS.txt
+        run: cd dist/release && sha256sum *.exe *.msix *.pkg > SHA256SUMS.txt
       - name: Validate distribution token
         env:
           DISTRIBUTION_REPO_TOKEN: ${{ secrets.DISTRIBUTION_REPO_TOKEN }}
@@ -134,6 +152,7 @@ jobs:
           generate_release_notes: true
           files: |
             dist/release/GameDoctor-Windows-Setup.exe
+            dist/release/GameDoctor-MicrosoftStore-x64.msix
             dist/release/GameDoctor-macOS-AppleSilicon.pkg
             dist/release/GameDoctor-macOS-Intel.pkg
             dist/release/SHA256SUMS.txt
