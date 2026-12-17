@@ -1,5 +1,5 @@
 #define ProductName "Game Doctor"
-#define ProductVersion "0.1.0"
+#define ProductVersion "0.1.7"
 #define ExecutableName "GameDoctor.exe"
 
 [Setup]

@@ -275,7 +275,8 @@ class App:
         try:
             result = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu",
                                      "--format=csv,noheader,nounits"], capture_output=True,
-                                    text=True, timeout=1, check=False)
+                                    text=True, timeout=1, check=False,
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if result.returncode == 0:
                 gpu = float(result.stdout.splitlines()[0].strip())
         except (OSError, subprocess.SubprocessError, ValueError, IndexError):

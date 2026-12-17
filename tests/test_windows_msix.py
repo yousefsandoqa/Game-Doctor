@@ -40,7 +40,7 @@ class WindowsMsixTests(unittest.TestCase):
         from pathlib import Path
 
         root = Path(__file__).resolve().parents[1]
-        self.assertEqual(resolve_store_version("main", root), "1.1.0.0")
+        self.assertEqual(resolve_store_version("main", root), "1.1.7.0")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 import unittest
 from collections import deque
 from datetime import datetime
+import subprocess
+from unittest.mock import patch
 
 from gui import App
 
@@ -52,6 +54,23 @@ class TimelineTests(unittest.TestCase):
 
         point_colors = {options["fill"] for _, options in app.chart.points}
         self.assertEqual(point_colors, {"#38bdf8", "#a78bfa", "#fbbf24"})
+
+    def test_gpu_probe_does_not_open_a_console_window(self):
+        app = App.__new__(App)
+        with patch("gui.psutil") as metrics, patch("gui.subprocess.run") as run:
+            metrics.cpu_percent.return_value = 10
+            metrics.virtual_memory.return_value.percent = 20
+            metrics.disk_usage.return_value.percent = 30
+            run.return_value.returncode = 0
+            run.return_value.stdout = "40\n"
+
+            result = app.sample_pc()
+
+        self.assertEqual(result["gpu"], 40)
+        self.assertEqual(
+            run.call_args.kwargs["creationflags"],
+            getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
 
     def test_combined_table_row_includes_all_pc_metrics(self):
         sample = {
