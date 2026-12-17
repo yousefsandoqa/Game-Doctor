@@ -249,7 +249,7 @@ function App() {
         </section>
       </main>
 
-      <footer className="site-footer section-wrap"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Activity size={18} strokeWidth={2.8} /></span><span>GAME<span className="brand-light">DOCTOR</span><small>PERFORMANCE TOOLS</small></span></a><span className="footer-copy">© {new Date().getFullYear()} Game Doctor · Independent project</span><div className="footer-links"><a href="#about">About</a><a href="#ownership">Ownership</a>{RELEASES_URL && <a href={RELEASES_URL} target="_blank" rel="noreferrer">Downloads <ArrowUpRight size={12} /></a>}</div></footer>
+      <footer className="site-footer section-wrap"><a className="brand footer-brand" href="#home"><span className="brand-symbol"><Activity size={18} strokeWidth={2.8} /></span><span>GAME<span className="brand-light">DOCTOR</span><small>PERFORMANCE TOOLS</small></span></a><span className="footer-copy">© {new Date().getFullYear()} Game Doctor · Independent project</span><div className="footer-links"><a href="#about">About</a><a href="#ownership">Ownership</a><a href={`${import.meta.env.BASE_URL}privacy-policy.html`}>Privacy</a>{RELEASES_URL && <a href={RELEASES_URL} target="_blank" rel="noreferrer">Downloads <ArrowUpRight size={12} /></a>}</div></footer>
     </div>
   );
 }
